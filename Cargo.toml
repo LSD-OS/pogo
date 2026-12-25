@@ -1,0 +1,9 @@
+[package]
+name = "pogo"
+version = "0.2.0"
+edition = "2021"
+description = "APT-friendly wrapper for pacman/AUR helpers on LSD_OS"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+rust-i18n = "3"

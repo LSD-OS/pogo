@@ -1,0 +1,117 @@
+#compdef pogo
+# Zsh completion for pogo (LSD_OS)
+# Install to: /usr/share/zsh/site-functions/_pogo
+
+_pogo_installed_pkgs() {
+    local -a pkgs
+    pkgs=(${(f)"$({ pacman -Qnq 2>/dev/null | awk '{print $1 ":repo"}'; pacman -Qmq 2>/dev/null | awk '{print $1 ":AUR"}'; })"})
+    _describe -t packages 'installed packages' pkgs
+}
+
+_pogo_repo_pkgs() {
+    local -a pkgs
+    pkgs=(${(f)"$({ pacman -Sl 2>/dev/null | awk '!seen[$2]++ {print $2 ":" $1}'; [ -f "$HOME/.cache/yay/completion.cache" ] && awk -F'\t' '{print $1 ":AUR"}' "$HOME/.cache/yay/completion.cache" 2>/dev/null; })"})
+    _describe -t packages 'available packages' pkgs
+}
+
+_pogo() {
+    local -a subcommands
+    subcommands=(
+        'update:Refresh package databases (with LSD_OS warning)'
+        'upgrade:Upgrade all installed packages (-Syu)'
+        'full-upgrade:Full system upgrade (-Syu)'
+        'dist-upgrade:Alias for full-upgrade (-Syu)'
+        'install:Install one or more packages'
+        'reinstall:Reinstall one or more packages'
+        'remove:Remove packages and unused dependencies (-Rs)'
+        'purge:Remove packages, dependencies and configs (-Rns)'
+        'autoremove:Remove orphaned dependencies'
+        'autopurge:Alias for autoremove'
+        'search:Search for packages in repositories'
+        'show:Show detailed package information'
+        'list:List packages (--installed or --upgradable)'
+        'clean:Clean old package cache (-Sc)'
+        'autoclean:Alias for clean'
+        'changelog:Show package changelog'
+        'download:Download package without installing'
+        'edit-sources:Edit /etc/pacman.conf'
+        'policy:Not applicable on LSD_OS'
+        'source:Not applicable directly on LSD_OS'
+        'build-dep:Not applicable directly on LSD_OS'
+        'satisfy:Not applicable directly on LSD_OS'
+        'hold:Blocked on LSD_OS (rolling release)'
+        'unhold:Blocked on LSD_OS (rolling release)'
+        'help:Show help message'
+    )
+
+    _arguments -C \
+        '--explain[Show translated pacman/AUR command before executing]' \
+        '--dry-run[Print translated command without executing]' \
+        '(-h --help)'{-h,--help}'[Show help message]' \
+        '(-V --version)'{-V,--version}'[Show version]' \
+        '1:command:->cmd' \
+        '*::args:->args'
+
+    case "$state" in
+        cmd)
+            _describe -t commands 'pogo commands' subcommands
+            ;;
+        args)
+            case "${words[1]}" in
+                install)
+                    _arguments \
+                        '(-y --yes)'{-y,--yes}'[Assume yes (--noconfirm)]' \
+                        '(-f --fix-broken)'{-f,--fix-broken}'[Show LSD_OS notice]' \
+                        '--reinstall[Force reinstall]' \
+                        '--explain[Show translated command]' \
+                        '--dry-run[Dry run]' \
+                        '*:package:_alternative "packages:package:_pogo_repo_pkgs" "files:local package:_files -g \"*.pkg.tar*\""'
+                    ;;
+                reinstall|remove|purge)
+                    _arguments \
+                        '(-y --yes)'{-y,--yes}'[Assume yes (--noconfirm)]' \
+                        '--explain[Show translated command]' \
+                        '--dry-run[Dry run]' \
+                        '*:package:_pogo_installed_pkgs'
+                    ;;
+                changelog)
+                    _arguments \
+                        '--explain[Show translated command]' \
+                        '--dry-run[Dry run]' \
+                        '1:package:_pogo_installed_pkgs'
+                    ;;
+                show|download)
+                    _arguments \
+                        '--explain[Show translated command]' \
+                        '--dry-run[Dry run]' \
+                        '*:package:_pogo_repo_pkgs'
+                    ;;
+                upgrade|full-upgrade|dist-upgrade|autoremove|autopurge|clean|autoclean)
+                    _arguments \
+                        '(-y --yes)'{-y,--yes}'[Assume yes (--noconfirm)]' \
+                        '--explain[Show translated command]' \
+                        '--dry-run[Dry run]'
+                    ;;
+                list)
+                    _arguments \
+                        '--installed[List installed packages]' \
+                        '--upgradable[List upgradable packages]' \
+                        '--explain[Show translated command]' \
+                        '--dry-run[Dry run]' \
+                        '1:pattern:'
+                    ;;
+                -S|-Si|-Sw)
+                    _pogo_repo_pkgs
+                    ;;
+                -R|-Rs|-Rns|-Qi|-Ql|-Qc)
+                    _pogo_installed_pkgs
+                    ;;
+                -U|-Qo)
+                    _files
+                    ;;
+            esac
+            ;;
+    esac
+}
+
+_pogo "$@"
